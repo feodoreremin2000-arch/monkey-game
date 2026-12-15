@@ -50,7 +50,7 @@ button.sel{outline:4px solid #fff;outline-offset:2px}
 </div>
 <div id="hud" hidden><div id="vig"></div><div id="flash"></div><div id="score"></div><div id="ammo"></div><div id="st"></div><div id="cross"></div><div id="hint"></div><button id="exit">Меню</button><button id="view">👁 Вид</button><div id="joy"><div id="knob"></div></div><div id="btns"><button data-k="ban">🍌  </button><button data-k="push">✋  </button><button data-k="jump">⤒</button><button data-k="drop">⬇</button></div><div id="big" hidden></div></div>
 <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
-<script src="https://unpkg.com"></script>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <script>
 window.Peer = function(id) {
   const room = (id || Math.random().toString(36).substring(2, 7)).toUpperCase();
