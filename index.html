@@ -50,7 +50,74 @@ button.sel{outline:4px solid #fff;outline-offset:2px}
 </div>
 <div id="hud" hidden><div id="vig"></div><div id="flash"></div><div id="score"></div><div id="ammo"></div><div id="st"></div><div id="cross"></div><div id="hint"></div><button id="exit">Меню</button><button id="view">👁 Вид</button><div id="joy"><div id="knob"></div></div><div id="btns"><button data-k="ban">🍌  </button><button data-k="push">✋  </button><button data-k="jump">⤒</button><button data-k="drop">⬇</button></div><div id="big" hidden></div></div>
 <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com"></script>
+<script>
+window.Peer = function(id) {
+  const room = (id || Math.random().toString(36).substring(2, 7)).toUpperCase();
+  const ev = {}, conns = {};
+  const client = mqtt.connect('wss://broker.emqx.io:8084/mqtt');
+  function makeConn(peerId, isClient) {
+    if (conns[peerId]) return conns[peerId];
+    const cev = {};
+    const c = {
+      peer: peerId,
+      open: false,
+      on(e, f) {
+        (cev[e] = cev[e] || []).push(f);
+        if (e === 'open' && c.open) setTimeout(f, 10);
+      },
+      send(data) {
+        client.publish('monkey3d/' + peerId, JSON.stringify({ from: room, data }));
+      },
+      close() {
+        c.open = false;
+        (cev['close'] || []).forEach(f => f());
+      },
+      _emit(e, d) {
+        (cev[e] || []).forEach(f => f(d));
+      }
+    };
+    conns[peerId] = c;
+    if (isClient) {
+      setTimeout(() => { c.open = true; c._emit('open'); }, 300);
+    }
+    return c;
+  }
+  const self = {
+    id: room,
+    on(e, f) { (ev[e] = ev[e] || []).push(f); },
+    emit(e, d) { (ev[e] || []).forEach(f => f(d)); },
+    connect(targetId) {
+      const tid = targetId.toUpperCase();
+      const c = makeConn(tid, true);
+      client.publish('monkey3d/' + tid, JSON.stringify({ sys: 'join', from: room }));
+      return c;
+    },
+    destroy() { try { client.end(); } catch (e) {} }
+  };
+  client.on('connect', () => {
+    client.subscribe('monkey3d/' + room, () => {
+      setTimeout(() => self.emit('open', room), 50);
+    });
+  });
+  client.on('error', (err) => self.emit('error', err));
+  client.on('message', (topic, msg) => {
+    try {
+      const p = JSON.parse(msg.toString());
+      if (p.sys === 'join') {
+        const c = makeConn(p.from, false);
+        c.open = true;
+        self.emit('connection', c);
+        setTimeout(() => c._emit('open'), 50);
+      } else if (p.data !== undefined && conns[p.from]) {
+        conns[p.from]._emit('data', p.data);
+      }
+    } catch (e) {}
+  });
+  return self;
+};
+</script>
+
 <script>
 const $=id=>document.getElementById(id),V=(x,y,z)=>new THREE.Vector3(x,y,z);
 // ---------- Звук ----------
