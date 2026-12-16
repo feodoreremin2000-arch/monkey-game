@@ -758,5 +758,71 @@ let last=performance.now();
   },50);
 })();
 </script>
+<!-- === ОБНОВЛЕНИЕ v4.1: Уведомления о входящих заявках в друзья === -->
+<style>
+#v4-req-box{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:8px;width:92%;max-width:390px}
+.v4-req{background:rgba(10,35,20,.96);border:3px solid #ffd93b;border-radius:16px;padding:12px 14px;color:#fff;box-shadow:0 10px 25px #000a;display:flex;align-items:center;justify-content:space-between;gap:10px;animation:v4pop .25s ease-out}
+@keyframes v4pop{from{transform:translateY(-20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.v4-rbtns{display:flex;gap:6px}
+.v4-rbtn{border:2px solid #5b3410;border-radius:10px;padding:6px 10px;font-weight:bold;cursor:pointer;font-size:14px}
+.v4-rbtn.ok{background:#00f5d4;color:#052622}
+.v4-rbtn.no{background:#ff4d6d;color:#fff}
+</style>
+<div id="v4-req-box"></div>
+<script>
+(()=>{
+  const box=document.getElementById('v4-req-box'),seen=new Set();
+  let rmq=null;
+  const getMe=()=>({
+    id:localStorage.getItem('m3_id')||'',
+    nick:localStorage.getItem('m3_nick')||'Обезьяна',
+    ava:localStorage.getItem('m3_ava')||'🐵'
+  });
+
+  function showReq(u){
+    if(!u||!u.id||seen.has(u.id))return;
+    const fl=JSON.parse(localStorage.getItem('m3_friends')||'[]');
+    if(fl.some(f=>f.id===u.id))return;
+    seen.add(u.id);
+    if(typeof snd==='function'){snd(660,.12,'triangle',.12);setTimeout(()=>snd(880,.18,'triangle',.12),110);}
+    const card=document.createElement('div');card.className='v4-req';
+    card.innerHTML=`<div style="font-size:14px;line-height:1.3">🔔 <b>Заявка в друзья!</b><br>${u.ava||'🐵'} <b style="color:#ffd93b">${u.nick}</b> (${u.id})</div>
+    <div class="v4-rbtns"><button class="v4-rbtn ok">✅</button><button class="v4-rbtn no">❌</button></div>`;
+    card.querySelector('.ok').onclick=()=>{
+      const cur=JSON.parse(localStorage.getItem('m3_friends')||'[]');
+      if(!cur.some(f=>f.id===u.id)){
+        cur.push({id:u.id,nick:u.nick,ava:u.ava||'🐵'});
+        localStorage.setItem('m3_friends',JSON.stringify(cur));
+      }
+      card.remove();
+      location.reload();
+    };
+    card.querySelector('.no').onclick=()=>card.remove();
+    box.appendChild(card);
+  }
+
+  function startReqNet(){
+    const me=getMe();
+    if(!window.mqtt||!me.id){setTimeout(startReqNet,500);return;}
+    rmq=mqtt.connect('wss://broker.emqx.io:8084/mqtt');
+    rmq.on('connect',()=>{
+      rmq.subscribe('m3_freq/'+me.id.toUpperCase());
+      rmq.on('message',(t,m)=>{try{showReq(JSON.parse(m.toString()));}catch(e){}});
+    });
+  }
+  startReqNet();
+
+  // Перехватываем нажатие кнопки "+ В друзья" при поиске, чтобы отправить заявку игроку
+  document.addEventListener('click',e=>{
+    if(e.target&&e.target.id==='v3-add'){
+      const resTxt=document.getElementById('v3-search-res')?.textContent||'';
+      const match=resTxt.match(/ID-\d+/i);
+      if(match&&rmq&&rmq.connected){
+        rmq.publish('m3_freq/'+match[0].toUpperCase(),JSON.stringify(getMe()));
+      }
+    }
+  },true);
+})();
+</script>
 </body></html>
 
