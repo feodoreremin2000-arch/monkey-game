@@ -325,18 +325,18 @@ let last=performance.now();
  else{vm.visible=false;blob.visible=false;cam.fov=70;cam.updateProjectionMatrix();cam.position.set(Math.cos(t*.2)*30,14,Math.sin(t*.2)*30);cam.lookAt(0,4,0)}
  partStep(dt);clouds.forEach(c=>{c.position.x+=dt*1.5;if(c.position.x>140)c.position.x=-140});water.material.map.offset.x+=dt*.008;foam.scale.setScalar(1+Math.sin(t*1.5)*.015);
  R.render(sc,cam);requestAnimationFrame(loop)})(last);
-/* === ОБНОВЛЕНИЕ v2.3: Смайлики над головой и настоящий рывок === */
+/* === ОБНОВЛЕНИЕ v2.4: Точные смайлики над головой и плавный рывок === */
 (()=>{
   const st=document.createElement('style');
-  st.textContent=`#upd-hud{position:fixed;inset:0;pointer-events:none;z-index:20;font-family:inherit}#upd-keys{position:fixed;left:14px;bottom:14px;background:rgba(10,35,20,.72);border:2px solid #ffd93b;border-radius:12px;padding:8px 12px;color:#fff;font-size:13px;line-height:1.5;backdrop-filter:blur(4px)}#upd-keys b{color:#ffd93b}#upd-bar-wrap{position:fixed;left:50%;bottom:54px;transform:translateX(-50%);width:220px;height:14px;background:rgba(0,0,0,.6);border:2px solid #5b3410;border-radius:10px;overflow:hidden;box-shadow:0 3px 8px #0006}#upd-bar{width:100%;height:100%;background:linear-gradient(90deg,#ff9d00,#ffd93b);transition:width .08s linear}#upd-bar-txt{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);color:#ffd93b;font-size:12px;font-weight:bold;text-shadow:0 1px 3px #000}#upd-emotes{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto}#upd-emotes button{padding:4px 10px;font-size:18px;border-radius:10px;line-height:1.2}#upd-top{position:fixed;top:52px;right:12px;display:flex;gap:8px;align-items:center;pointer-events:auto}#upd-top button{font-size:13px;padding:5px 10px;border-radius:10px}#upd-wins{background:rgba(10,35,20,.8);border:2px solid #ffd93b;color:#ffd93b;padding:4px 10px;border-radius:10px;font-size:14px;font-weight:bold}body.th-neon button{background:#00f5d4!important;color:#052622!important;border-color:#007f6e!important;box-shadow:0 4px 0 #007f6e!important}body.th-neon #upd-keys,body.th-neon #upd-wins{border-color:#00f5d4}body.th-ruby button{background:#ff4d6d!important;color:#fff!important;border-color:#590d22!important;box-shadow:0 4px 0 #590d22!important}body.th-ruby #upd-keys,body.th-ruby #upd-wins{border-color:#ff4d6d}@media(max-width:700px){#upd-keys{display:none}}`;
+  st.textContent=`#upd-hud{position:fixed;inset:0;pointer-events:none;z-index:20;font-family:inherit}#upd-keys{position:fixed;left:14px;bottom:14px;background:rgba(10,35,20,.72);border:2px solid #ffd93b;border-radius:12px;padding:8px 12px;color:#fff;font-size:13px;line-height:1.5}#upd-keys b{color:#ffd93b}#upd-bar-wrap{position:fixed;left:50%;bottom:54px;transform:translateX(-50%);width:220px;height:14px;background:rgba(0,0,0,.6);border:2px solid #5b3410;border-radius:10px;overflow:hidden}#upd-bar{width:100%;height:100%;background:linear-gradient(90deg,#ff9d00,#ffd93b);transition:width .08s linear}#upd-bar-txt{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);color:#ffd93b;font-size:12px;font-weight:bold;text-shadow:0 1px 3px #000}#upd-emotes{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto}#upd-emotes button{padding:4px 10px;font-size:18px;border-radius:10px;line-height:1.2}#upd-top{position:fixed;top:52px;right:12px;display:flex;gap:8px;align-items:center;pointer-events:auto}#upd-top button{font-size:13px;padding:5px 10px;border-radius:10px}#upd-wins{background:rgba(10,35,20,.8);border:2px solid #ffd93b;color:#ffd93b;padding:4px 10px;border-radius:10px;font-size:14px;font-weight:bold}#upd-em-tag{position:fixed;font-size:46px;transform:translate(-50%,-100%);pointer-events:none;filter:drop-shadow(0 3px 6px #000);display:none;z-index:25}body.th-neon button{background:#00f5d4!important;color:#052622!important;border-color:#007f6e!important}body.th-ruby button{background:#ff4d6d!important;color:#fff!important;border-color:#590d22!important}`;
   document.head.appendChild(st);
   const uh=document.createElement('div');uh.id='upd-hud';uh.hidden=true;
-  uh.innerHTML=`<div id="upd-keys"><b>WASD</b> бег · <b>Пробел</b> прыжок<br><b>Shift</b> быстрый рывок · <b>ЛКМ</b> банан<br><b>ПКМ/E</b> толчок · <b>1-4</b> эмоции</div><div id="upd-bar-txt">⚡ ЭНЕРГИЯ РЫВКА (SHIFT)</div><div id="upd-bar-wrap"><div id="upd-bar"></div></div><div id="upd-emotes"><button data-e="0">1 🍌</button><button data-e="1">2 👑</button><button data-e="2">3 😂</button><button data-e="3">4 🔥</button></div><div id="upd-top"><div id="upd-wins">🏆 Побед: <span id="upd-wcnt">0</span></div><button id="upd-theme">🎨 Тема</button></div>`;
+  uh.innerHTML=`<div id="upd-keys"><b>WASD</b> бег · <b>Пробел</b> прыжок<br><b>Shift</b> быстрый рывок · <b>ЛКМ</b> банан<br><b>ПКМ/E</b> толчок · <b>1-4</b> эмоции</div><div id="upd-bar-txt">⚡ ЭНЕРГИЯ РЫВКА (SHIFT)</div><div id="upd-bar-wrap"><div id="upd-bar"></div></div><div id="upd-emotes"><button data-e="0">1 🍌</button><button data-e="1">2 👑</button><button data-e="2">3 😂</button><button data-e="3">4 🔥</button></div><div id="upd-top"><div id="upd-wins">🏆 Побед: <span id="upd-wcnt">0</span></div><button id="upd-theme">🎨 Тема</button></div><div id="upd-em-tag"></div>`;
   document.body.appendChild(uh);
 
-  const bar=$('upd-bar'),wcnt=$('upd-wcnt'),hud=$('hud'),big=$('big');
+  const bar=$('upd-bar'),wcnt=$('upd-wcnt'),hud=$('hud'),big=$('big'),tag=$('upd-em-tag');
   const ems=[['🍌',520],['👑',660],['😂',440],['🔥',780]];
-  let stam=100,winAdded=false,thIdx=0,activeSprite=null;
+  let stam=100,winAdded=false,thIdx=0,emLife=0;
   const themes=['','th-neon','th-ruby'];
   let wins=Number(localStorage.getItem('monkey_wins')||0);wcnt.textContent=wins;
 
@@ -345,35 +345,21 @@ let last=performance.now();
   function showEmote(idx){
     const [ico,freq]=ems[idx];
     snd(freq,.12,'triangle',.12);setTimeout(()=>snd(freq*1.25,.16,'triangle',.12),100);
-    const c=document.createElement('canvas');c.width=128;c.height=128;
-    const ctx=c.getContext('2d');ctx.font='96px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillText(ico,64,68);
-    const tex=new THREE.CanvasTexture(c);
-    if(activeSprite){sc.remove(activeSprite);activeSprite=null;}
-    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
-    sp.scale.set(1.3,1.3,1);
-    sp.position.set(P.x,P.y+2.5,P.z);
-    sc.add(sp);activeSprite=sp;
-    let life=0;
-    const anim=setInterval(()=>{
-      life+=0.035;
-      sp.position.set(P.x,P.y+2.5+life*0.7,P.z);
-      sp.material.opacity=Math.max(0,1-life/1.4);
-      if(life>=1.4){clearInterval(anim);sc.remove(sp);if(activeSprite===sp)activeSprite=null;}
-    },25);
+    tag.textContent=ico;tag.style.display='block';emLife=1.5;
   }
 
   uh.querySelectorAll('#upd-emotes button').forEach(b=>b.onclick=()=>showEmote(Number(b.dataset.e)));
 
   function doDash(){
-    if(stam<45||p.hang)return;
-    stam-=45;
+    if(stam<40||me.p.hang)return;
+    stam-=40;
     snd(180,.22,'sawtooth',.14,480);
     const fx=-Math.sin(yaw),fz=-Math.cos(yaw);
-    p.stun=0.25;
-    p.v.x=fx*26;
-    p.v.z=fz*26;
-    if(p.onG)p.v.y=4;
+    let steps=12;
+    const dInt=setInterval(()=>{
+      me.p.P.x+=fx*0.65;me.p.P.z+=fz*0.65;
+      if(--steps<=0)clearInterval(dInt);
+    },16);
   }
 
   addEventListener('keydown',e=>{
@@ -389,9 +375,22 @@ let last=performance.now();
     uh.hidden=hud.hidden;
     if(!uh.hidden){
       stam=Math.min(100,stam+2);bar.style.width=stam+'%';
+      if(emLife>0){
+        emLife-=0.03;
+        const pos=new THREE.Vector3(me.p.P.x,me.p.P.y+2.5+(1.5-emLife)*0.5,me.p.P.z).project(cam);
+        if(pos.z<1){
+          tag.style.left=((pos.x*0.5+0.5)*innerWidth)+'px';
+          tag.style.top=((-pos.y*0.5+0.5)*innerHeight)+'px';
+          tag.style.opacity=Math.min(1,emLife*2);
+        }
+        if(emLife<=0)tag.style.display='none';
+      }
       if(big&&!big.hidden&&big.style.display!=='none'&&!winAdded){
         if(/побед|выигр|win/i.test(big.textContent)){wins++;localStorage.setItem('monkey_wins',wins);wcnt.textContent=wins;winAdded=true;}
       }else if(!big||big.hidden||big.style.display==='none'){winAdded=false;}
     }
-  },80);
-})();</script></body></html>
+  },30);
+})();
+</script>
+</body>
+</html>
