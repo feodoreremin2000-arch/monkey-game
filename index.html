@@ -326,7 +326,7 @@ let last=performance.now();
  partStep(dt);clouds.forEach(c=>{c.position.x+=dt*1.5;if(c.position.x>140)c.position.x=-140});water.material.map.offset.x+=dt*.008;foam.scale.setScalar(1+Math.sin(t*1.5)*.015);
  R.render(sc,cam);requestAnimationFrame(loop)})(last);
 </script>
-</body><!-- === ОБНОВЛЕНИЕ v2.0: Эмоции, Супер-прыжок, Темы и HUD === -->
+</body><!-- === ОБНОВЛЕНИЕ v2.1: Смайлики над головой и Рывок на Shift === -->
 <style>
 #upd-hud{position:fixed;inset:0;pointer-events:none;z-index:20;font-family:inherit}
 #upd-keys{position:fixed;left:14px;bottom:14px;background:rgba(10,35,20,.72);border:2px solid #ffd93b;border-radius:12px;padding:8px 12px;color:#fff;font-size:13px;line-height:1.5;backdrop-filter:blur(4px)}
@@ -336,8 +336,6 @@ let last=performance.now();
 #upd-bar-txt{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);color:#ffd93b;font-size:12px;font-weight:bold;text-shadow:0 1px 3px #000}
 #upd-emotes{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto}
 #upd-emotes button{padding:4px 10px;font-size:18px;border-radius:10px;line-height:1.2}
-#upd-pop{position:fixed;left:50%;top:32%;transform:translate(-50%,-50%) scale(0);font-size:84px;transition:transform .25s cubic-bezier(.2,1.5,.4,1),opacity .3s;opacity:0;filter:drop-shadow(0 6px 12px #0008)}
-#upd-pop.show{transform:translate(-50%,-50%) scale(1);opacity:1}
 #upd-top{position:fixed;top:52px;right:12px;display:flex;gap:8px;align-items:center;pointer-events:auto}
 #upd-top button{font-size:13px;padding:5px 10px;border-radius:10px}
 #upd-wins{background:rgba(10,35,20,.8);border:2px solid #ffd93b;color:#ffd93b;padding:4px 10px;border-radius:10px;font-size:14px;font-weight:bold}
@@ -349,8 +347,8 @@ body.th-ruby #upd-keys,body.th-ruby #upd-wins{border-color:#ff4d6d}
 </style>
 
 <div id="upd-hud" hidden>
-  <div id="upd-keys"><b>WASD</b> бег · <b>Пробел</b> прыжок<br><b>Shift</b> супер-прыжок · <b>ЛКМ</b> банан<br><b>ПКМ/E</b> толчок · <b>1-4</b> эмоции</div>
-  <div id="upd-bar-txt">⚡ ЭНЕРГИЯ (SHIFT)</div>
+  <div id="upd-keys"><b>WASD</b> бег · <b>Пробел</b> прыжок<br><b>Shift</b> быстрый рывок · <b>ЛКМ</b> банан<br><b>ПКМ/E</b> толчок · <b>1-4</b> эмоции</div>
+  <div id="upd-bar-txt">⚡ ЭНЕРГИЯ РЫВКА (SHIFT)</div>
   <div id="upd-bar-wrap"><div id="upd-bar"></div></div>
   <div id="upd-emotes">
     <button onclick="updEmote('🍌',520)">1 🍌</button>
@@ -358,7 +356,6 @@ body.th-ruby #upd-keys,body.th-ruby #upd-wins{border-color:#ff4d6d}
     <button onclick="updEmote('😂',440)">3 😂</button>
     <button onclick="updEmote('🔥',780)">4 🔥</button>
   </div>
-  <div id="upd-pop"></div>
   <div id="upd-top">
     <div id="upd-wins">🏆 Побед: <span id="upd-wcnt">0</span></div>
     <button id="upd-theme">🎨 Тема</button>
@@ -367,9 +364,9 @@ body.th-ruby #upd-keys,body.th-ruby #upd-wins{border-color:#ff4d6d}
 
 <script>
 (function(){
-  const uh=document.getElementById('upd-hud'),bar=document.getElementById('upd-bar'),pop=document.getElementById('upd-pop');
+  const uh=document.getElementById('upd-hud'),bar=document.getElementById('upd-bar');
   const wcnt=document.getElementById('upd-wcnt'),hud=document.getElementById('hud'),big=document.getElementById('big');
-  let stam=100,popT,winAdded=false,thIdx=0;
+  let stam=100,winAdded=false,thIdx=0,myHead=null,activeSprite=null;
   const themes=['','th-neon','th-ruby'];
   let wins=Number(localStorage.getItem('monkey_wins')||0);
   wcnt.textContent=wins;
@@ -380,11 +377,60 @@ body.th-ruby #upd-keys,body.th-ruby #upd-wins{border-color:#ff4d6d}
     if(typeof snd==='function')snd(600,.1,'triangle',.08);
   };
 
+  function findMonkey(){
+    if(typeof sc==='undefined'||typeof cam==='undefined')return null;
+    let best=null,minD=12;
+    sc.traverse(o=>{
+      if(o.isGroup&&o.children.length>=4&&o.position.lengthSq()>0.01){
+        const d=o.position.distanceTo(cam.position);
+        if(d>0.4&&d<minD){minD=d;best=o;}
+      }
+    });
+    return best;
+  }
+
   window.updEmote=(ico,freq)=>{
-    pop.textContent=ico;pop.classList.add('show');
-    clearTimeout(popT);popT=setTimeout(()=>pop.classList.remove('show'),1100);
     if(typeof snd==='function'){snd(freq,.12,'triangle',.12);setTimeout(()=>snd(freq*1.25,.16,'triangle',.12),100);}
+    if(typeof THREE==='undefined'||typeof sc==='undefined')return;
+    const c=document.createElement('canvas');c.width=128;c.height=128;
+    const ctx=c.getContext('2d');ctx.font='96px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(ico,64,68);
+    const tex=new THREE.CanvasTexture(c);
+    if(activeSprite){sc.remove(activeSprite);activeSprite=null;}
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+    sp.scale.set(1.3,1.3,1);
+    const target=findMonkey();
+    const basePos=target?target.position.clone():cam.position.clone();
+    sp.position.set(basePos.x,basePos.y+2.4,basePos.z);
+    sc.add(sp);
+    activeSprite=sp;
+    let life=0;
+    const anim=setInterval(()=>{
+      life+=0.04;
+      const cur=findMonkey();
+      if(cur){sp.position.x=cur.position.x;sp.position.z=cur.position.z;sp.position.y=cur.position.y+2.3+life*0.8;}
+      else{sp.position.y+=0.03;}
+      sp.material.opacity=Math.max(0,1-life/1.4);
+      if(life>=1.4){clearInterval(anim);sc.remove(sp);if(activeSprite===sp)activeSprite=null;}
+    },30);
   };
+
+  function doDash(){
+    if(stam<50||typeof cam==='undefined')return;
+    stam-=50;
+    if(typeof snd==='function')snd(180,.22,'sawtooth',.14,420);
+    const dir=new THREE.Vector3();
+    cam.getWorldDirection(dir);
+    dir.y=0;dir.normalize();
+    const target=findMonkey();
+    let step=0;
+    const dashT=setInterval(()=>{
+      step++;
+      if(target)target.position.addScaledVector(dir,0.55);
+      cam.position.addScaledVector(dir,0.55);
+      if(step>=10)clearInterval(dashT);
+    },16);
+  }
 
   addEventListener('keydown',e=>{
     if(uh.hidden)return;
@@ -392,18 +438,13 @@ body.th-ruby #upd-keys,body.th-ruby #upd-wins{border-color:#ff4d6d}
     if(e.code==='Digit2')updEmote('👑',660);
     if(e.code==='Digit3')updEmote('😂',440);
     if(e.code==='Digit4')updEmote('🔥',780);
-    if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&stam>=60){
-      stam-=60;
-      if(typeof snd==='function')snd(260,.28,'sawtooth',.12,520);
-      dispatchEvent(new KeyboardEvent('keydown',{code:'Space',key:' '}));
-      setTimeout(()=>dispatchEvent(new KeyboardEvent('keyup',{code:'Space',key:' '})),80);
-    }
+    if(e.code==='ShiftLeft'||e.code==='ShiftRight')doDash();
   });
 
   setInterval(()=>{
     uh.hidden=hud.hidden;
     if(!uh.hidden){
-      stam=Math.min(100,stam+2.2);
+      stam=Math.min(100,stam+1.8);
       bar.style.width=stam+'%';
       if(big&&!big.hidden&&big.style.display!=='none'&&!winAdded){
         if(/побед|выигр|win/i.test(big.textContent)){
