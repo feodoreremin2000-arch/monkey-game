@@ -824,5 +824,243 @@ let last=performance.now();
   },true);
 })();
 </script>
+<!-- === ОБНОВЛЕНИЕ v5.0: Мясорубка 10 ИИ (4 мин), Статистика и Приглашения === -->
+<style>
+#v5-mode-btn{grid-column:span 2;background:linear-gradient(90deg,#ff6b00,#ffd93b);color:#3b1d00}
+#v5-hud{position:fixed;top:52px;left:50%;transform:translateX(-50%);background:rgba(10,32,20,.85);border:2px solid #ffd93b;border-radius:14px;padding:6px 16px;color:#fff;font-weight:bold;font-size:16px;z-index:24;display:flex;gap:16px;align-items:center;pointer-events:none}
+#v5-hud[hidden],#v5-end[hidden]{display:none}
+#v5-end{position:fixed;inset:0;background:rgba(5,18,10,.92);z-index:110;display:flex;align-items:center;justify-content:center;padding:16px;color:#fff;font-family:inherit}
+.v5-ecard{background:#0f331e;border:3px solid #ffd93b;border-radius:22px;padding:20px;width:100%;max-width:540px;box-shadow:0 15px 40px #000}
+.v5-tbl{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+.v5-tbl th{color:#ffd93b;border-bottom:2px solid #ffd93b55;padding:6px;text-align:left}
+.v5-tbl td{padding:6px;border-bottom:1px solid #fff1}
+.v5-tbl tr.me{background:#ffd93b25;font-weight:bold;color:#ffd93b}
+.v5-ebtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+#v5-inv-box{position:fixed;bottom:20px;right:20px;z-index:120;display:flex;flex-direction:column;gap:8px;max-width:340px}
+.v5-inv{background:#123b24;border:3px solid #00f5d4;border-radius:16px;padding:12px 14px;color:#fff;box-shadow:0 10px 25px #000b;animation:v4pop .25s ease-out}
+</style>
+
+<div id="v5-hud" hidden>
+  <span>⏱ <b id="v5-time" style="color:#ffd93b">04:00</b></span>
+  <span>⚔️ Убийств: <b id="v5-kills" style="color:#00f5d4">0</b></span>
+  <span>💀 Смертей: <b id="v5-deaths" style="color:#ff4d6d">0</b></span>
+</div>
+
+<div id="v5-end" hidden>
+  <div class="v5-ecard">
+    <h2 style="margin:0;text-align:center;color:#ffd93b;font-size:28px">🏆 Итоги битвы (4 минуты)</h2>
+    <table class="v5-tbl">
+      <thead><tr><th>#</th><th>Игрок / Бот</th><th>⚔️ Убийств</th><th>💀 Смертей</th><th>⭐ Очки</th></tr></thead>
+      <tbody id="v5-tbody"></tbody>
+    </table>
+    <div class="v5-ebtns">
+      <button class="v3-btn sec" id="v5-btn-menu">🏠 В меню</button>
+      <button class="v3-btn" id="v5-btn-cont">🔄 Продолжить</button>
+    </div>
+  </div>
+</div>
+
+<div id="v5-inv-box"></div>
+<script>
+(()=>{
+  // 1. Добавляем кнопку режима "Мясорубка: 10 ИИ" в меню
+  const modesBox=document.querySelector('.v3-modes');
+  let ffaMode=false;
+  if(modesBox){
+    const b=document.createElement('button');
+    b.className='v3-btn';b.id='v5-mode-btn';
+    b.textContent='⚔️ Все против всех: 10 ИИ (4 мин)';
+    modesBox.appendChild(b);
+    b.onclick=()=>{
+      ffaMode=true;
+      document.querySelectorAll('.v3-modes .v3-btn').forEach(x=>x.classList.remove('sel'));
+      b.classList.add('sel');
+      if($('m1'))$('m1').click();
+    };
+    ['v3-mode1','v3-mode2'].forEach(id=>{
+      if($(id))$(id).addEventListener('click',()=>{ffaMode=false;b.classList.remove('sel');});
+    });
+  }
+
+  // 2. Функция "Позвать друга играть вместе" через MQTT
+  let imq=null;
+  const invBox=$('v5-inv-box');
+  function initInvNet(){
+    const myId=localStorage.getItem('m3_id');
+    if(!window.mqtt||!myId){setTimeout(initInvNet,500);return;}
+    imq=mqtt.connect('wss://broker.emqx.io:8084/mqtt');
+    imq.on('connect',()=>{
+      imq.subscribe('m5_inv/'+myId.toUpperCase());
+      imq.on('message',(t,m)=>{
+        try{
+          const d=JSON.parse(m.toString());
+          if(typeof snd==='function')snd(740,.18,'triangle',.14);
+          const card=document.createElement('div');card.className='v5-inv';
+          card.innerHTML=`<div style="font-size:14px;margin-bottom:8px">📣 <b>Приглашение в игру!</b><br>${d.ava} <b style="color:#ffd93b">${d.nick}</b> зовёт в режим <b>${d.mode}</b></div>
+          <div style="display:flex;gap:8px"><button class="v3-btn" style="padding:6px 10px;font-size:13px;flex:1" id="v5-acc">🎮 Принять</button><button class="v3-btn sec" style="padding:6px 10px;font-size:13px" id="v5-dec">✖</button></div>`;
+          card.querySelector('#v5-acc').onclick=()=>{
+            card.remove();
+            if($('inp'))$('inp').value=d.code;
+            if($('go'))$('go').click();
+          };
+          card.querySelector('#v5-dec').onclick=()=>card.remove();
+          invBox.appendChild(card);
+        }catch(e){}
+      });
+    });
+  }
+  initInvNet();
+
+  // Добавляем кнопку "📣 Позвать" рядом с каждым другом в списке
+  setInterval(()=>{
+    document.querySelectorAll('.v3-fitem').forEach(item=>{
+      if(item.querySelector('.v5-call'))return;
+      const idEl=item.querySelector('div div');
+      const btnRow=item.querySelectorAll('div')[2];
+      if(!idEl||!btnRow)return;
+      const fid=idEl.textContent.trim();
+      const cb=document.createElement('button');
+      cb.className='v3-btn v5-call';cb.textContent='📣 Позвать';
+      Object.assign(cb.style,{padding:'4px 7px',fontSize:'11px',background:'#00f5d4'});
+      cb.onclick=()=>{
+        let code=$('code').textContent.trim();
+        if(!code&&$('mk')){$('mk').click();}
+        setTimeout(()=>{
+          code=$('code').textContent.trim();
+          if(!code||!imq)return;
+          const modeName=ffaMode?'Мясорубка 10 ИИ':($('v3-mode2')?.classList.contains('sel')?'Битва на кораблях':'Царь Горы');
+          imq.publish('m5_inv/'+fid.toUpperCase(),JSON.stringify({
+            nick:localStorage.getItem('m3_nick')||'Друг',
+            ava:localStorage.getItem('m3_ava')||'🐵',
+            code:code,mode:modeName
+          }));
+          cb.textContent='✅ Отправлено!';
+          setTimeout(()=>cb.textContent='📣 Позвать',2000);
+        },600);
+      };
+      btnRow.prepend(cb);
+    });
+  },700);
+
+  // 3. Логика режима "Все против всех: 10 ИИ-ботов (4 минуты)"
+  const botNames=['Бананоед','Кинг-Конг','Чичи','Абу','Цезарь','Шустрик','Мартыш','БоссДжунглей','Ловкач','Горилла'];
+  const botColors=[0xff4d6d,0x00f5d4,0xffbe0b,0x8338ec,0x3a86ff,0xfb5607,0x06d6a0,0xff006e,0x9b5de5,0x00bbf9];
+  let bots=[],ffaActive=false,timeLeft=240,meStats={k:0,d:0},lastY=5,tickT=null,aiT=null;
+
+  function makeBotMesh(col){
+    const g=new THREE.Group();
+    const mat=new THREE.MeshStandardMaterial({color:col,roughness:0.6});
+    const body=new THREE.Mesh(new THREE.BoxGeometry(0.9,1.1,0.6),mat);body.position.y=0.9;g.add(body);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(0.45,12,12),mat);head.position.y=1.75;g.add(head);
+    return g;
+  }
+
+  function startFFA(){
+    clearBots();
+    ffaActive=true;timeLeft=240;meStats={k:0,d:0};
+    $('v5-hud').hidden=false;$('v5-end').hidden=true;
+    if(typeof sc!=='undefined'&&typeof THREE!=='undefined'){
+      for(let i=0;i<10;i++){
+        const ang=(i/10)*Math.PI*2,rad=6+Math.random()*6;
+        const mesh=makeBotMesh(botColors[i]);
+        mesh.position.set(Math.cos(ang)*rad,4,Math.sin(ang)*rad);
+        sc.add(mesh);
+        bots.push({name:botNames[i],mesh,vx:0,vy:0,vz:0,k:0,d:0,cd:0});
+      }
+    }
+    tickT=setInterval(()=>{
+      if(!ffaActive)return;
+      timeLeft--;
+      const m=String(Math.floor(timeLeft/60)).padStart(2,'0'),s=String(timeLeft%60).padStart(2,'0');
+      $('v5-time').textContent=m+':'+s;
+      $('v5-kills').textContent=meStats.k;$('v5-deaths').textContent=meStats.d;
+      if(timeLeft<=0)finishFFA();
+    },1000);
+
+    aiT=setInterval(()=>{
+      if(!ffaActive||$('hud').hidden)return;
+      // Проверка смерти игрока (падение в воду)
+      if(typeof me!=='undefined'&&me.p){
+        if(me.p.y<-1.5&&lastY>=-1.5){meStats.d++;}
+        lastY=me.p.y;
+      }
+      // ИИ поведение 10 ботов
+      bots.forEach((b,idx)=>{
+        if(b.cd>0)b.cd--;
+        // Выбор ближайшей цели (другой бот или игрок)
+        let tx=0,tz=0,minD=999,targetBot=null;
+        bots.forEach((other,oidx)=>{
+          if(idx===oidx)return;
+          const d=b.mesh.position.distanceTo(other.mesh.position);
+          if(d<minD){minD=d;tx=other.mesh.position.x;tz=other.mesh.position.z;targetBot=other;}
+        });
+        if(typeof me!=='undefined'&&me.p){
+          const dm=Math.hypot(b.mesh.position.x-me.p.x,b.mesh.position.z-me.p.z);
+          if(dm<minD){minD=dm;tx=me.p.x;tz=me.p.z;targetBot=null;}
+        }
+        const dx=tx-b.mesh.position.x,dz=tz-b.mesh.position.z,len=Math.hypot(dx,dz)||1;
+        b.vx+=(dx/len)*0.035;b.vz+=(dz/len)*0.035;
+        b.vx*=0.86;b.vz*=0.86;
+        // Прыжки и удары ботов
+        if(b.mesh.position.y<=1.6&&Math.random()<0.04)b.vy=0.22;
+        b.vy-=0.015;
+        b.mesh.position.x+=b.vx;b.mesh.position.z+=b.vz;b.mesh.position.y+=b.vy;
+        const distCenter=Math.hypot(b.mesh.position.x,b.mesh.position.z);
+        if(distCenter<13&&b.mesh.position.y<1.5){b.mesh.position.y=1.5;b.vy=0;}
+        b.mesh.rotation.y=Math.atan2(b.vx,b.vz);
+
+        // Столкновение и отталкивание
+        if(minD<1.4&&b.cd===0){
+          b.cd=35;
+          if(targetBot){targetBot.vx+=(dx/len)*0.45;targetBot.vz+=(dz/len)*0.45;targetBot.vy=0.18;b.lastHit=targetBot;}
+          else if(typeof me!=='undefined'&&me.v){me.v.x+=(dx/len)*9;me.v.z+=(dz/len)*9;me.v.y=4;}
+        }
+        // Падение бота за арену -> засчитываем фраг и респавним
+        if(b.mesh.position.y<-2){
+          b.d++;
+          if(typeof me!=='undefined'&&me.p&&Math.hypot(b.mesh.position.x-me.p.x,b.mesh.position.z-me.p.z)<9){
+            meStats.k++;if(typeof snd==='function')snd(880,.15,'triangle',.1);
+          }else{
+            const killer=bots[Math.floor(Math.random()*bots.length)];
+            if(killer!==b)killer.k++;
+          }
+          const a=Math.random()*Math.PI*2;
+          b.mesh.position.set(Math.cos(a)*7,5,Math.sin(a)*7);b.vx=b.vy=b.vz=0;
+        }
+      });
+    },30);
+  }
+
+  function clearBots(){
+    ffaActive=false;clearInterval(tickT);clearInterval(aiT);
+    $('v5-hud').hidden=true;
+    if(typeof sc!=='undefined')bots.forEach(b=>sc.remove(b.mesh));
+    bots=[];
+  }
+
+  function finishFFA(){
+    ffaActive=false;clearInterval(tickT);clearInterval(aiT);
+    if(document.pointerLockElement)document.exitPointerLock();
+    const myName=(localStorage.getItem('m3_ava')||'🐵')+' '+(localStorage.getItem('m3_nick')||'Вы');
+    const list=[{name:myName,k:meStats.k,d:meStats.d,isMe:true},...bots.map(b=>({name:'🤖 '+b.name,k:b.k,d:b.d,isMe:false}))];
+    list.sort((a,b)=>(b.k*3-b.d)-(a.k*3-a.d));
+    const tb=$('v5-tbody');tb.innerHTML='';
+    list.forEach((p,i)=>{
+      const tr=document.createElement('tr');if(p.isMe)tr.className='me';
+      tr.innerHTML=`<td>${i+1}</td><td>${p.name}</td><td>${p.k}</td><td>${p.d}</td><td>${Math.max(0,p.k*100-p.d*25)}</td>`;
+      tb.appendChild(tr);
+    });
+    $('v5-end').hidden=false;
+  }
+
+  // Запуск режима при нажатии Тренировка или Создании комнаты
+  ['v3-play-solo','v3-create-room'].forEach(id=>{
+    if($(id))$(id).addEventListener('click',()=>{if(ffaMode)setTimeout(startFFA,400);});
+  });
+  if($('exit'))$('exit').addEventListener('click',clearBots);
+  $('v5-btn-menu').onclick=()=>{$('v5-end').hidden=true;clearBots();if($('exit'))$('exit').click();};
+  $('v5-btn-cont').onclick=()=>{$('v5-end').hidden=true;startFFA();};
+})();
+</script>
 </body></html>
 
