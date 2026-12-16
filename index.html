@@ -1350,5 +1350,23 @@ window.V6 = { ffaMode: false, selMap: 1, imq: null };
   $('v5-btn-cont').onclick=()=>{$('v5-end').hidden=true;V6.startFFA();};
 })();
 </script>
+<script>
+(()=>{
+  setInterval(()=>{
+    // 1. Удаляем лишнюю первую кнопку "Все против всех", если их две
+    const ffaBtns=document.querySelectorAll('#v5-mode-btn');
+    if(ffaBtns.length>1)ffaBtns[0].remove();
+
+    // 2. Удаляем старых нераскрашенных квадратных ботов из v5.0 (у них 2 детали, а у новых обезьян 10 деталей)
+    if(typeof sc!=='undefined'){
+      sc.children.slice().forEach(o=>{
+        if(o.isGroup&&o.children.length===2&&o.children[0].geometry?.type==='BoxGeometry'){
+          sc.remove(o);
+        }
+      });
+    }
+  },200);
+})();
+</script>
 </body></html>
 
