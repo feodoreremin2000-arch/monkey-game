@@ -745,7 +745,7 @@ let last=performance.now();
     const inGame=!$('hud').hidden;
     chatBox.hidden=!inGame;
     if(inGame){
-      expandMaps();
+      //expandMaps();
       if(moonOn&&typeof me!=='undefined'&&me.v&&me.v.y<0)me.v.y*=0.86;
       if(turboOn&&typeof me!=='undefined'&&me.v&&!me.hang){me.p.x+=me.v.x*0.012;me.p.z+=me.v.z*0.012;}
     }
