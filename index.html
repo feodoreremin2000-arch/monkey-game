@@ -442,5 +442,166 @@ let last=performance.now();
   });
 })();
 </script>
+<style>
+#menu{opacity:0!important;pointer-events:none!important}
+#v3-wrap{position:fixed;inset:0;background:radial-gradient(circle at top,#1b5e36,#0b2917);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50;color:#fff;font-family:"Trebuchet MS",system-ui,sans-serif}
+#v3-wrap[hidden]{display:none}
+.v3-grid{display:grid;grid-template-columns:300px 1fr;gap:18px;width:100%;max-width:920px;max-height:92vh}
+@media(max-width:760px){.v3-grid{grid-template-columns:1fr;overflow-y:auto}}
+.v3-card{background:rgba(10,32,20,.88);border:3px solid #5b3410;border-radius:20px;padding:18px;box-shadow:0 10px 25px #0008;display:flex;flex-direction:column;gap:12px}
+.v3-prof{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.06);padding:10px;border-radius:14px;border:2px solid #ffd93b55}
+.v3-ava{font-size:38px;width:54px;height:54px;display:flex;align-items:center;justify-content:center;background:#ffd93b22;border-radius:14px;border:2px solid #ffd93b}
+.v3-nick{font-size:18px;font-weight:bold;color:#ffd93b}
+.v3-id{font-size:12px;color:#a8e6cf;letter-spacing:1px}
+.v3-btn{background:#ffd93b;color:#4a2a08;border:3px solid #5b3410;border-radius:14px;padding:10px 14px;font-size:16px;font-weight:bold;cursor:pointer;box-shadow:0 4px 0 #b8631b;transition:.1s}
+.v3-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b8631b}
+.v3-btn.sec{background:#2d6a4f;color:#fff;border-color:#1b4332;box-shadow:0 4px 0 #1b4332}
+.v3-btn.sel{outline:3px solid #fff;background:#ffb703}
+.v3-inp{width:100%;padding:9px 12px;border-radius:12px;border:2px solid #5b3410;background:#fff;color:#222;font-size:15px}
+.v3-flist{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;max-height:240px}
+.v3-fitem{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.07);padding:8px 10px;border-radius:12px;font-size:14px}
+.v3-title{margin:0;font-size:clamp(30px,5vw,48px);color:#ffd93b;text-shadow:0 4px 0 #b8631b;text-align:center}
+.v3-modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.v3-box{background:rgba(0,0,0,.35);border:2px solid #ffd93b44;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.v3-avas{display:flex;gap:8px;flex-wrap:wrap}
+.v3-avas span{font-size:26px;padding:6px;border-radius:10px;cursor:pointer;background:#fff1;border:2px solid transparent}
+.v3-avas span.act{border-color:#ffd93b;background:#ffd93b33}
+#v3-badge{position:fixed;top:14px;left:16px;background:rgba(10,35,20,.8);border:2px solid #ffd93b;border-radius:12px;padding:4px 10px;font-size:14px;color:#ffd93b;font-weight:bold;z-index:22;pointer-events:none}
+</style>
+<div id="v3-badge" hidden></div>
+<div id="v3-wrap">
+  <div class="v3-grid">
+    <div class="v3-card">
+      <div class="v3-prof">
+        <div class="v3-ava" id="v3-p-ava">🐵</div>
+        <div style="flex:1;min-width:0"><div class="v3-nick" id="v3-p-nick">Обезьяна</div><div class="v3-id" id="v3-p-id">ID-0000</div></div>
+        <button class="v3-btn" style="padding:6px 10px;font-size:14px" id="v3-edit-btn">✏️</button>
+      </div>
+      <div id="v3-edit-box" class="v3-box" hidden>
+        <div style="font-size:13px;color:#ffd93b">Выберите аватар и ник:</div>
+        <div class="v3-avas" id="v3-ava-list"><span data-a="🐵">🐵</span><span data-a="🦍">🦍</span><span data-a="🦧">🦧</span><span data-a="👑">👑</span><span data-a="🏴‍☠️">🏴‍☠️</span><span data-a="🤖">🤖</span></div>
+        <input id="v3-nick-inp" class="v3-inp" maxlength="16" placeholder="Введите ник">
+        <button class="v3-btn" id="v3-save-prof">Сохранить</button>
+      </div>
+      <div style="font-weight:bold;color:#ffd93b;font-size:15px">🔍 Найти игрока (ник или ID)</div>
+      <div style="display:flex;gap:6px"><input id="v3-search-inp" class="v3-inp" placeholder="Ник или ID-1234"><button class="v3-btn" style="padding:8px 12px" id="v3-search-btn">Найти</button></div>
+      <div id="v3-search-res" style="font-size:13px;color:#c9f5b0"></div>
+      <div style="font-weight:bold;color:#ffd93b;font-size:15px">👥 Мои друзья (<span id="v3-fcnt">0</span>)</div>
+      <div class="v3-flist" id="v3-flist"></div>
+    </div>
+    <div class="v3-card" style="justify-content:space-between">
+      <h2 class="v3-title">Обезьяньи битвы</h2>
+      <div>
+        <div style="font-size:14px;color:#a8e6cf;margin-bottom:6px">1. Выберите режим игры:</div>
+        <div class="v3-modes"><button class="v3-btn sel" id="v3-mode1">⛰ Царь Горы</button><button class="v3-btn" id="v3-mode2">🚢 Битва на кораблях</button></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <button class="v3-btn" id="v3-tab-friend">🎮 Играть с другом</button>
+        <button class="v3-btn sec" id="v3-play-solo">🎯 Тренировка</button>
+      </div>
+      <div id="v3-friend-lobby" class="v3-box">
+        <div style="font-weight:bold;color:#ffd93b">Лобби для игры с другом</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button class="v3-btn" id="v3-create-room">Создать комнату</button>
+          <span id="v3-room-code" style="font-size:24px;font-weight:bold;letter-spacing:4px;color:#ffd93b"></span>
+          <button class="v3-btn sec" id="v3-copy-room" hidden style="padding:6px 10px;font-size:14px">Копировать</button>
+        </div>
+        <div style="font-size:13px;color:#c9f5b0" id="v3-lobby-status">Создайте комнату или введите код друга:</div>
+        <div style="display:flex;gap:8px">
+          <input id="v3-join-inp" class="v3-inp" maxlength="6" placeholder="Код комнаты друга" style="text-transform:uppercase;letter-spacing:2px;font-weight:bold">
+          <button class="v3-btn" id="v3-join-btn">Войти</button>
+        </div>
+      </div>
+      <div style="font-size:12px;opacity:.8;line-height:1.4"><b>Управление:</b> WASD — бег · Пробел — прыжок · Shift — рывок · ЛКМ — банан · ПКМ/E — толчок · V — вид · 1–4 — эмоции.</div>
+    </div>
+  </div>
+</div>
+<script>
+(()=>{
+  const wrap=$('v3-wrap'),badge=$('v3-badge'),oldMenu=$('menu');
+  let myId=localStorage.getItem('m3_id')||('ID-'+Math.floor(1000+Math.random()*9000));
+  localStorage.setItem('m3_id',myId);
+  let myNick=localStorage.getItem('m3_nick')||('Обезьяна_'+myId.slice(3));
+  let myAva=localStorage.getItem('m3_ava')||'🐵';
+  let friends=JSON.parse(localStorage.getItem('m3_friends')||'[]'),liveRooms={},mq=null;
+
+  function renderProf(){
+    $('v3-p-id').textContent=myId;$('v3-p-nick').textContent=myNick;$('v3-p-ava').textContent=myAva;
+    badge.textContent=myAva+' '+myNick+' ('+myId+')';
+  }
+  renderProf();
+
+  $('v3-edit-btn').onclick=()=>{$('v3-edit-box').hidden=!$('v3-edit-box').hidden;$('v3-nick-inp').value=myNick;};
+  document.querySelectorAll('#v3-ava-list span').forEach(sp=>{sp.onclick=()=>{myAva=sp.dataset.a;document.querySelectorAll('#v3-ava-list span').forEach(x=>x.classList.remove('act'));sp.classList.add('act');};});
+  $('v3-save-prof').onclick=()=>{
+    if($('v3-nick-inp').value.trim())myNick=$('v3-nick-inp').value.trim();
+    localStorage.setItem('m3_nick',myNick);localStorage.setItem('m3_ava',myAva);
+    $('v3-edit-box').hidden=true;renderProf();pubProf();
+  };
+
+  function pubProf(){
+    if(!mq||!mq.connected)return;
+    const d=JSON.stringify({id:myId,nick:myNick,ava:myAva});
+    mq.publish('m3_prof/id/'+myId.toUpperCase(),d,{retain:true});
+    mq.publish('m3_prof/nick/'+myNick.toLowerCase(),d,{retain:true});
+  }
+
+  function initNet(){
+    if(!window.mqtt){setTimeout(initNet,400);return;}
+    mq=mqtt.connect('wss://broker.emqx.io:8084/mqtt');
+    mq.on('connect',()=>{
+      pubProf();friends.forEach(f=>mq.subscribe('m3_room/'+f.id));
+      mq.on('message',(t,m)=>{try{const d=JSON.parse(m.toString());if(t.startsWith('m3_prof/'))showRes(d);else if(t.startsWith('m3_room/')){liveRooms[d.id]=d.code;renderFriends();}}catch(e){}});
+    });
+  }
+  initNet();
+
+  $('v3-search-btn').onclick=()=>{
+    const q=$('v3-search-inp').value.trim();if(!q||!mq)return;
+    $('v3-search-res').textContent='Ищем игрока...';
+    mq.subscribe(q.toUpperCase().startsWith('ID-')?'m3_prof/id/'+q.toUpperCase():'m3_prof/nick/'+q.toLowerCase());
+    setTimeout(()=>{if($('v3-search-res').textContent==='Ищем игрока...')$('v3-search-res').textContent='Игрок не найден.';},2500);
+  };
+
+  function showRes(u){
+    if(u.id===myId){$('v3-search-res').textContent='Это ваш профиль!';return;}
+    const ex=friends.some(f=>f.id===u.id);
+    $('v3-search-res').innerHTML=`Найден: <b>${u.ava} ${u.nick}</b> (${u.id}) `+(ex?'✅ В друзьях':`<button class="v3-btn" style="padding:3px 8px;font-size:12px" id="v3-add">+ В друзья</button>`);
+    if($('v3-add'))$('v3-add').onclick=()=>{friends.push(u);localStorage.setItem('m3_friends',JSON.stringify(friends));if(mq)mq.subscribe('m3_room/'+u.id);renderFriends();showRes(u);};
+  }
+
+  function renderFriends(){
+    const box=$('v3-flist');$('v3-fcnt').textContent=friends.length;
+    box.innerHTML=friends.length?'':'Список пуст.';
+    friends.forEach((f,i)=>{
+      const rc=liveRooms[f.id],div=document.createElement('div');div.className='v3-fitem';
+      div.innerHTML=`<div><b>${f.ava} ${f.nick}</b><div style="font-size:11px;opacity:.7">${f.id}</div></div><div style="display:flex;gap:5px">${rc?`<button class="v3-btn" style="padding:4px 8px;font-size:12px" data-j="${rc}">Войти</button>`:''}<button class="v3-btn sec" style="padding:4px 7px;font-size:11px" data-d="${i}">✖</button></div>`;
+      box.appendChild(div);
+    });
+    box.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{$('inp').value=b.dataset.j;$('go').click();});
+    box.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{friends.splice(Number(b.dataset.d),1);localStorage.setItem('m3_friends',JSON.stringify(friends));renderFriends();});
+  }
+  renderFriends();
+
+  $('v3-mode1').onclick=()=>{$('v3-mode1').classList.add('sel');$('v3-mode2').classList.remove('sel');$('m1').click();};
+  $('v3-mode2').onclick=()=>{$('v3-mode2').classList.add('sel');$('v3-mode1').classList.remove('sel');$('m2').click();};
+  $('v3-play-solo').onclick=()=>$('solo').click();
+  $('v3-create-room').onclick=()=>$('mk').click();
+  $('v3-copy-room').onclick=()=>$('copy').click();
+  $('v3-join-btn').onclick=()=>{$('inp').value=$('v3-join-inp').value.trim().toUpperCase();$('go').click();};
+
+  let lastC='';
+  setInterval(()=>{
+    const inM=!oldMenu.hidden&&oldMenu.style.display!=='none';
+    wrap.hidden=!inM;badge.hidden=inM;
+    const c=$('code').textContent.trim();
+    if(c&&c!==lastC){
+      lastC=c;$('v3-room-code').textContent=c;$('v3-copy-room').hidden=false;
+      if(mq&&mq.connected)mq.publish('m3_room/'+myId,JSON.stringify({id:myId,code:c}));
+    }
+    if($('msg').textContent.trim())$('v3-lobby-status').textContent=$('msg').textContent.trim();
+  },250);
+})();
+</script>
 </body></html>
 
