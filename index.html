@@ -351,13 +351,13 @@ let last=performance.now();
   uh.querySelectorAll('#upd-emotes button').forEach(b=>b.onclick=()=>showEmote(Number(b.dataset.e)));
 
   function doDash(){
-    if(stam<40||me.p.hang)return;
+    if(stam<40||me.hang)return;
     stam-=40;
     snd(180,.22,'sawtooth',.14,480);
     const fx=-Math.sin(yaw),fz=-Math.cos(yaw);
     let steps=12;
     const dInt=setInterval(()=>{
-      me.p.P.x+=fx*0.65;me.p.P.z+=fz*0.65;
+      me.p.x+=fx*0.65;me.p.z+=fz*0.65;
       if(--steps<=0)clearInterval(dInt);
     },16);
   }
@@ -377,7 +377,7 @@ let last=performance.now();
       stam=Math.min(100,stam+2);bar.style.width=stam+'%';
       if(emLife>0){
         emLife-=0.03;
-        const pos=new THREE.Vector3(me.p.P.x,me.p.P.y+2.5+(1.5-emLife)*0.5,me.p.P.z).project(cam);
+        const pos=new THREE.Vector3(me.p.x,me.p.y+2.5+(1.5-emLife)*0.5,me.p.z).project(cam);
         if(pos.z<1){
           tag.style.left=((pos.x*0.5+0.5)*innerWidth)+'px';
           tag.style.top=((-pos.y*0.5+0.5)*innerHeight)+'px';
