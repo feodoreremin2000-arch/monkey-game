@@ -603,5 +603,160 @@ let last=performance.now();
   },250);
 })();
 </script>
+<!-- === ОБНОВЛЕНИЕ v4.0: Музыка, Чат, Луна/Турбо, 2-й аккаунт и Расширение карт === -->
+<style>
+#v4-music{position:fixed;top:12px;right:175px;z-index:60;font-size:14px;padding:6px 12px}
+#v4-chat{position:fixed;left:14px;bottom:110px;width:270px;z-index:25;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#v4-chat[hidden]{display:none}
+#v4-clog{max-height:135px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;font-size:13px;text-shadow:0 1px 3px #000}
+.v4-cmsg{background:rgba(10,32,20,.78);border-left:3px solid #ffd93b;padding:4px 8px;border-radius:6px;color:#fff;word-break:break-word}
+#v4-cinp{pointer-events:auto;background:rgba(10,32,20,.9);border:2px solid #ffd93b;color:#fff;border-radius:10px;padding:6px 10px;font-size:14px;display:none}
+#v4-mods{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.v4-mbtn{flex:1;padding:7px 10px;font-size:13px;border-radius:10px;background:#1b4332;color:#fff;border:2px solid #5b3410;cursor:pointer;font-weight:bold}
+.v4-mbtn.on{background:#ffd93b;color:#4a2a08;border-color:#fff}
+#v4-acc-bar{display:flex;gap:6px;margin-top:4px}
+.v4-abtn{flex:1;padding:5px 8px;font-size:12px;border-radius:8px;background:#2d6a4f;color:#fff;border:2px solid #1b4332;cursor:pointer;font-weight:bold}
+.v4-abtn.act{background:#ffd93b;color:#4a2a08;border-color:#5b3410}
+</style>
+
+<button id="v4-music">🎵 Музыка: ВЫКЛ</button>
+<div id="v4-chat" hidden>
+  <div id="v4-clog"></div>
+  <input id="v4-cinp" maxlength="60" placeholder="Написать в чат (Enter)...">
+</div>
+<script>
+(()=>{
+  // 1. Встраиваем кнопки 2-го аккаунта и модификаторов в меню v3
+  const profBox=document.querySelector('.v3-prof');
+  if(profBox){
+    const ab=document.createElement('div');ab.id='v4-acc-bar';
+    ab.innerHTML='<button class="v4-abtn" id="v4-acc1">👤 Аккаунт 1</button><button class="v4-abtn" id="v4-acc2">👥 Аккаунт 2</button>';
+    profBox.after(ab);
+  }
+  const modesBox=document.querySelector('.v3-modes');
+  if(modesBox){
+    const mb=document.createElement('div');mb.id='v4-mods';
+    mb.innerHTML='<button class="v4-mbtn" id="v4-moon">🚀 Гравитация Луны: ВЫКЛ</button><button class="v4-mbtn" id="v4-turbo">⚡ Турбо: ВЫКЛ</button>';
+    modesBox.after(mb);
+  }
+
+  // Переключение между Аккаунтом 1 и Аккаунтом 2
+  const curSlot=localStorage.getItem('v4_slot')||'1';
+  if($('v4-acc'+curSlot))$('v4-acc'+curSlot).classList.add('act');
+  function switchAcc(slot){
+    if(slot===curSlot)return;
+    const old=localStorage.getItem('v4_slot')||'1';
+    ['id','nick','ava','friends'].forEach(k=>{
+      localStorage.setItem('m3_'+k+'_s'+old,localStorage.getItem('m3_'+k)||'');
+      const nv=localStorage.getItem('m3_'+k+'_s'+slot);
+      if(nv)localStorage.setItem('m3_'+k,nv);else localStorage.removeItem('m3_'+k);
+    });
+    localStorage.setItem('v4_slot',slot);
+    location.reload();
+  }
+  if($('v4-acc1'))$('v4-acc1').onclick=()=>switchAcc('1');
+  if($('v4-acc2'))$('v4-acc2').onclick=()=>switchAcc('2');
+
+  // 2. Генератор джунглевой музыки (Web Audio)
+  let musOn=false,musTimer=null,beat=0,mac=null;
+  function playDrum(f,d,type='triangle',v=0.07){
+    try{
+      mac=mac||new AudioContext();
+      const t=mac.currentTime,o=mac.createOscillator(),g=mac.createGain();
+      o.type=type;o.frequency.setValueAtTime(f,t);
+      o.frequency.exponentialRampToValueAtTime(Math.max(35,f*0.45),t+d);
+      g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.001,t+d);
+      o.connect(g).connect(mac.destination);o.start();o.stop(t+d);
+    }catch(e){}
+  }
+  $('v4-music').onclick=()=>{
+    musOn=!musOn;
+    $('v4-music').textContent=musOn?'🎵 Музыка: ВКЛ':'🎵 Музыка: ВЫКЛ';
+    if(musOn){
+      const notes=[261,329,392,523,392,329,293,440];
+      musTimer=setInterval(()=>{
+        if(beat%2===0)playDrum(110,0.18,'sine',0.11);
+        if(beat%4===2)playDrum(220,0.12,'triangle',0.08);
+        playDrum(notes[beat%notes.length],0.16,'sine',0.045);
+        beat++;
+      },240);
+    }else clearInterval(musTimer);
+  };
+
+  // 3. Модификаторы боя (Луна и Турбо)
+  let moonOn=false,turboOn=false;
+  if($('v4-moon'))$('v4-moon').onclick=()=>{
+    moonOn=!moonOn;$('v4-moon').classList.toggle('on',moonOn);
+    $('v4-moon').textContent=moonOn?'🚀 Гравитация Луны: ВКЛ':'🚀 Гравитация Луны: ВЫКЛ';
+  };
+  if($('v4-turbo'))$('v4-turbo').onclick=()=>{
+    turboOn=!turboOn;$('v4-turbo').classList.toggle('on',turboOn);
+    $('v4-turbo').textContent=turboOn?'⚡ Турбо: ВКЛ':'⚡ Турбо: ВЫКЛ';
+  };
+
+  // 4. Расширение обеих карт (островов, палуб и кораблей в 1.8 раза под 10 игроков)
+  let mapScaled=false;
+  function expandMaps(){
+    if(mapScaled||typeof sc==='undefined')return;
+    let count=0;
+    sc.traverse(o=>{
+      if(o.isMesh&&o.geometry){
+        const p=o.geometry.parameters||{};
+        const isIslandOrShip=(p.radiusTop>3||p.width>4||p.depth>4)&&o.position.y<18&&o.position.y>-6;
+        if(isIslandOrShip){
+          o.scale.x*=1.75;o.scale.z*=1.75;
+          o.position.x*=1.35;o.position.z*=1.35;
+          count++;
+        }
+      }
+    });
+    if(count>0)mapScaled=true;
+  }
+
+  // 5. Чат в реальном времени через MQTT (на клавишу Enter)
+  const chatBox=$('v4-chat'),clog=$('v4-clog'),cinp=$('v4-cinp');
+  let cmq=null,cRoom='',chatOpen=false;
+  function addChatLine(who,txt){
+    const div=document.createElement('div');div.className='v4-cmsg';
+    div.innerHTML=`<b style="color:#ffd93b">${who}:</b> ${txt.replace(/</g,'&lt;')}`;
+    clog.appendChild(div);clog.scrollTop=clog.scrollHeight;
+    if(clog.children.length>15)clog.removeChild(clog.firstChild);
+  }
+  addEventListener('keydown',e=>{
+    if($('hud').hidden)return;
+    if(e.code==='Enter'){
+      e.preventDefault();
+      if(!chatOpen){
+        chatOpen=true;cinp.style.display='block';cinp.focus();
+        if(document.pointerLockElement)document.exitPointerLock();
+      }else{
+        const val=cinp.value.trim();
+        if(val&&cmq&&cRoom){
+          const nick=(localStorage.getItem('m3_ava')||'🐵')+' '+(localStorage.getItem('m3_nick')||'Игрок');
+          cmq.publish('m4_chat/'+cRoom,JSON.stringify({w:nick,t:val}));
+        }
+        cinp.value='';cinp.style.display='none';chatOpen=false;
+      }
+    }
+  });
+
+  // Главный цикл обновления v4
+  setInterval(()=>{
+    const inGame=!$('hud').hidden;
+    chatBox.hidden=!inGame;
+    if(inGame){
+      expandMaps();
+      if(moonOn&&typeof me!=='undefined'&&me.v&&me.v.y<0)me.v.y*=0.86;
+      if(turboOn&&typeof me!=='undefined'&&me.v&&!me.hang){me.p.x+=me.v.x*0.012;me.p.z+=me.v.z*0.012;}
+    }
+    const r=($('code').textContent.trim()||$('inp').value.trim()).toUpperCase();
+    if(r&&r!==cRoom&&window.mqtt){
+      cRoom=r;cmq=mqtt.connect('wss://broker.emqx.io:8084/mqtt');
+      cmq.on('connect',()=>cmq.subscribe('m4_chat/'+r));
+      cmq.on('message',(t,m)=>{try{const d=JSON.parse(m.toString());addChatLine(d.w,d.t);}catch(e){}});
+    }
+  },50);
+})();
+</script>
 </body></html>
 
