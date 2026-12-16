@@ -1062,5 +1062,109 @@ let last=performance.now();
   $('v5-btn-cont').onclick=()=>{$('v5-end').hidden=true;startFFA();};
 })();
 </script>
+<!-- === ОБНОВЛЕНИЕ v5.1: Быстрый старт режимов и Лобби приглашения друга === -->
+<style>
+#v51-modal{position:fixed;inset:0;background:rgba(5,20,12,.88);z-index:95;display:flex;align-items:center;justify-content:center;padding:16px}
+#v51-modal[hidden]{display:none}
+.v51-box{background:#0f331e;border:3px solid #ffd93b;border-radius:22px;padding:20px;width:100%;max-width:440px;color:#fff;display:flex;flex-direction:column;gap:12px;box-shadow:0 15px 40px #000}
+.v51-maps{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.v51-flist{display:flex;flex-direction:column;gap:8px;max-height:180px;overflow-y:auto}
+.v51-frow{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.08);padding:8px 12px;border-radius:12px}
+</style>
+
+<div id="v51-modal" hidden>
+  <div class="v51-box">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 style="margin:0;color:#ffd93b;font-size:22px">🎮 Играть с другом</h3>
+      <button class="v3-btn sec" style="padding:4px 10px;font-size:14px" id="v51-close">✖</button>
+    </div>
+    <div style="font-size:14px;color:#a8e6cf">1. Выберите карту для совместной игры:</div>
+    <div class="v51-maps">
+      <button class="v3-btn sel" id="v51-map1">⛰ Царь Горы</button>
+      <button class="v3-btn" id="v51-map2">🚢 Корабли</button>
+      <button class="v3-btn" id="v51-map3" style="grid-column:span 2">⚔️ Все против всех: 10 ИИ</button>
+    </div>
+    <div style="font-size:14px;color:#a8e6cf">2. Нажмите «Позвать» рядом с другом:</div>
+    <div class="v51-flist" id="v51-flist"></div>
+    <div style="font-size:12px;color:#ffd93b;text-align:center" id="v51-st"></div>
+  </div>
+</div>
+
+<script>
+(()=>{
+  const modal=$('v51-modal'),st=$('v51-st');
+  let selMap=1,invMq=null;
+
+  // Подключаем MQTT для отправки приглашений из окна
+  function initM(){
+    if(!window.mqtt){setTimeout(initM,400);return;}
+    invMq=mqtt.connect('wss://broker.emqx.io:8084/mqtt');
+  }
+  initM();
+
+  // 1. Мгновенный запуск при клике на режимы в главном меню
+  if($('v3-mode1'))$('v3-mode1').addEventListener('click',()=>{
+    setTimeout(()=>{if($('v3-play-solo'))$('v3-play-solo').click();},60);
+  });
+  if($('v3-mode2'))$('v3-mode2').addEventListener('click',()=>{
+    setTimeout(()=>{if($('v3-play-solo'))$('v3-play-solo').click();},60);
+  });
+  setTimeout(()=>{
+    const b10=$('v5-mode-btn');
+    if(b10)b10.addEventListener('click',()=>{
+      setTimeout(()=>{if($('v3-play-solo'))$('v3-play-solo').click();},60);
+    });
+  },500);
+
+  // 2. Открытие окна "Играть с другом"
+  if($('v3-tab-friend')){
+    $('v3-tab-friend').onclick=()=>{
+      modal.hidden=false;st.textContent='';
+      renderInviteFriends();
+    };
+  }
+  $('v51-close').onclick=()=>modal.hidden=true;
+
+  // Выбор карты внутри окна друга
+  function setSelMap(n){
+    selMap=n;
+    ['v51-map1','v51-map2','v51-map3'].forEach((id,i)=>$(id).classList.toggle('sel',i+1===n));
+    if(n===2&&$('m2'))$('m2').click();
+    else if($('m1'))$('m1').click();
+  }
+  $('v51-map1').onclick=()=>setSelMap(1);
+  $('v51-map2').onclick=()=>setSelMap(2);
+  $('v51-map3').onclick=()=>setSelMap(3);
+
+  // Список друзей с кнопкой приглашения
+  function renderInviteFriends(){
+    const box=$('v51-flist');
+    const fl=JSON.parse(localStorage.getItem('m3_friends')||'[]');
+    box.innerHTML=fl.length?'':'<div style="opacity:.7;font-size:13px">У вас пока нет друзей. Добавьте друга через поиск слева!</div>';
+    fl.forEach(f=>{
+      const row=document.createElement('div');row.className='v51-frow';
+      row.innerHTML=`<div><b>${f.ava} ${f.nick}</b> <span style="font-size:11px;opacity:.7">(${f.id})</span></div>
+      <button class="v3-btn" style="padding:5px 10px;font-size:13px;background:#00f5d4">📣 Позвать</button>`;
+      row.querySelector('button').onclick=()=>{
+        st.textContent='Создаем комнату и отправляем приглашение...';
+        if($('mk'))$('mk').click();
+        setTimeout(()=>{
+          const code=$('code').textContent.trim();
+          if(!code||!invMq){st.textContent='Ошибка сети, попробуйте еще раз';return;}
+          const mName=selMap===1?'Царь Горы':(selMap===2?'Битва на кораблях':'Мясорубка: 10 ИИ');
+          invMq.publish('m5_inv/'+f.id.toUpperCase(),JSON.stringify({
+            nick:localStorage.getItem('m3_nick')||'Друг',
+            ava:localStorage.getItem('m3_ava')||'🐵',
+            code:code,mode:mName
+          }));
+          st.textContent='✅ Приглашение на карту «'+mName+'» отправлено! Код: '+code;
+          if(selMap===3&&$('v5-mode-btn'))$('v5-mode-btn').click();
+        },700);
+      };
+      box.appendChild(row);
+    });
+  }
+})();
+</script>
 </body></html>
 
