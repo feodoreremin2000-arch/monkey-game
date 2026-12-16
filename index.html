@@ -326,7 +326,7 @@ let last=performance.now();
  partStep(dt);clouds.forEach(c=>{c.position.x+=dt*1.5;if(c.position.x>140)c.position.x=-140});water.material.map.offset.x+=dt*.008;foam.scale.setScalar(1+Math.sin(t*1.5)*.015);
  R.render(sc,cam);requestAnimationFrame(loop)})(last);
 </script>
-</body><!-- === ОБНОВЛЕНИЕ v2.1: Смайлики над головой и Рывок на Shift === -->
+</body><!-- === ОБНОВЛЕНИЕ v2.2: Точные смайлики над P и физический рывок на Shift === -->
 <style>
 #upd-hud{position:fixed;inset:0;pointer-events:none;z-index:20;font-family:inherit}
 #upd-keys{position:fixed;left:14px;bottom:14px;background:rgba(10,35,20,.72);border:2px solid #ffd93b;border-radius:12px;padding:8px 12px;color:#fff;font-size:13px;line-height:1.5;backdrop-filter:blur(4px)}
@@ -366,7 +366,7 @@ body.th-ruby #upd-keys,body.th-ruby #upd-wins{border-color:#ff4d6d}
 (function(){
   const uh=document.getElementById('upd-hud'),bar=document.getElementById('upd-bar');
   const wcnt=document.getElementById('upd-wcnt'),hud=document.getElementById('hud'),big=document.getElementById('big');
-  let stam=100,winAdded=false,thIdx=0,myHead=null,activeSprite=null;
+  let stam=100,winAdded=false,thIdx=0,activeSprite=null;
   const themes=['','th-neon','th-ruby'];
   let wins=Number(localStorage.getItem('monkey_wins')||0);
   wcnt.textContent=wins;
@@ -377,59 +377,36 @@ body.th-ruby #upd-keys,body.th-ruby #upd-wins{border-color:#ff4d6d}
     if(typeof snd==='function')snd(600,.1,'triangle',.08);
   };
 
-  function findMonkey(){
-    if(typeof sc==='undefined'||typeof cam==='undefined')return null;
-    let best=null,minD=12;
-    sc.traverse(o=>{
-      if(o.isGroup&&o.children.length>=4&&o.position.lengthSq()>0.01){
-        const d=o.position.distanceTo(cam.position);
-        if(d>0.4&&d<minD){minD=d;best=o;}
-      }
-    });
-    return best;
-  }
-
   window.updEmote=(ico,freq)=>{
     if(typeof snd==='function'){snd(freq,.12,'triangle',.12);setTimeout(()=>snd(freq*1.25,.16,'triangle',.12),100);}
-    if(typeof THREE==='undefined'||typeof sc==='undefined')return;
+    if(typeof THREE==='undefined'||typeof sc==='undefined'||typeof P==='undefined')return;
     const c=document.createElement('canvas');c.width=128;c.height=128;
     const ctx=c.getContext('2d');ctx.font='96px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.fillText(ico,64,68);
     const tex=new THREE.CanvasTexture(c);
     if(activeSprite){sc.remove(activeSprite);activeSprite=null;}
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
-    sp.scale.set(1.3,1.3,1);
-    const target=findMonkey();
-    const basePos=target?target.position.clone():cam.position.clone();
-    sp.position.set(basePos.x,basePos.y+2.4,basePos.z);
+    sp.scale.set(1.2,1.2,1);
+    sp.position.set(P.x,P.y+2.4,P.z);
     sc.add(sp);
     activeSprite=sp;
     let life=0;
     const anim=setInterval(()=>{
-      life+=0.04;
-      const cur=findMonkey();
-      if(cur){sp.position.x=cur.position.x;sp.position.z=cur.position.z;sp.position.y=cur.position.y+2.3+life*0.8;}
-      else{sp.position.y+=0.03;}
+      life+=0.035;
+      sp.position.set(P.x,P.y+2.3+life*0.7,P.z);
       sp.material.opacity=Math.max(0,1-life/1.4);
       if(life>=1.4){clearInterval(anim);sc.remove(sp);if(activeSprite===sp)activeSprite=null;}
-    },30);
+    },25);
   };
 
   function doDash(){
-    if(stam<50||typeof cam==='undefined')return;
-    stam-=50;
-    if(typeof snd==='function')snd(180,.22,'sawtooth',.14,420);
-    const dir=new THREE.Vector3();
-    cam.getWorldDirection(dir);
-    dir.y=0;dir.normalize();
-    const target=findMonkey();
-    let step=0;
-    const dashT=setInterval(()=>{
-      step++;
-      if(target)target.position.addScaledVector(dir,0.55);
-      cam.position.addScaledVector(dir,0.55);
-      if(step>=10)clearInterval(dashT);
-    },16);
+    if(stam<45||typeof p==='undefined'||typeof yaw==='undefined')return;
+    stam-=45;
+    if(typeof snd==='function')snd(180,.22,'sawtooth',.14,480);
+    const fx=-Math.sin(yaw),fz=-Math.cos(yaw);
+    p.v.x=fx*24;
+    p.v.z=fz*24;
+    if(p.onG)p.v.y=4;
   }
 
   addEventListener('keydown',e=>{
@@ -444,7 +421,7 @@ body.th-ruby #upd-keys,body.th-ruby #upd-wins{border-color:#ff4d6d}
   setInterval(()=>{
     uh.hidden=hud.hidden;
     if(!uh.hidden){
-      stam=Math.min(100,stam+1.8);
+      stam=Math.min(100,stam+2);
       bar.style.width=stam+'%';
       if(big&&!big.hidden&&big.style.display!=='none'&&!winAdded){
         if(/побед|выигр|win/i.test(big.textContent)){
