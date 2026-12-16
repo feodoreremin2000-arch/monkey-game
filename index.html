@@ -402,5 +402,45 @@ let last=performance.now();
       }else if(!big||big.hidden||big.style.display==='none'){winAdded=false;}
     }
   },30);
-})();</script></body></html>
+})();</script><script>
+(()=>{
+  const myUid = Math.random().toString(36).slice(2, 8);
+  let mqClient = null, activeRoom = '';
+  const getRoom = () => ($('code').textContent.trim() || $('inp').value.trim()).toUpperCase();
+  const popFriend = (ico) => {
+    let el = document.getElementById('friend-em');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'friend-em';
+      Object.assign(el.style, {position:'fixed',top:'95px',left:'50%',transform:'translateX(-50%)',fontSize:'54px',zIndex:30,pointerEvents:'none',filter:'drop-shadow(0 3px 6px #000)'});
+      document.body.appendChild(el);
+    }
+    el.textContent = 'Друг: ' + ico;
+    el.style.display = 'block';
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.style.display = 'none', 1800);
+  };
+  setInterval(() => {
+    const r = getRoom();
+    if (r && r !== activeRoom && window.mqtt) {
+      activeRoom = r;
+      mqClient = mqtt.connect('wss://broker.emqx.io:8084/mqtt');
+      mqClient.on('connect', () => mqClient.subscribe('monkey3d_em/' + r));
+      mqClient.on('message', (t, m) => {
+        try {
+          const d = JSON.parse(m.toString());
+          if (d.u !== myUid) popFriend(d.e);
+        } catch(e){}
+      });
+    }
+  }, 800);
+  addEventListener('keydown', e => {
+    const map = {Digit1:'🍌', Digit2:'👑', Digit3:'😂', Digit4:'🔥'};
+    if (map[e.code] && mqClient && activeRoom) {
+      mqClient.publish('monkey3d_em/' + activeRoom, JSON.stringify({u: myUid, e: map[e.code]}));
+    }
+  });
+})();
+</script>
+</body></html>
 
